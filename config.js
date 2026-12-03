@@ -15,7 +15,8 @@ window.TRACTAGE_CONFIG = {
     projectId: "tractage-romilly",
     appId: "1:500789306861:web:9ba7b71bf729e05a41b3e4"
   },
-  EQUIPE: "romilly-b8228fe249",
+  EQUIPE: "romilly-45ddab1b79",
+  CONTACT: ["eric.auzols", "gmail.com"],
   VILLE: "Romilly-sur-Seine",
   CENTRE: [48.517, 3.727]
 };

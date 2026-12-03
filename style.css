@@ -94,3 +94,6 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 4px;b
 .leaflet-container .leaflet-control-attribution{font-size:11px}
 
 :root{--plan:#7b3fe4}.btn.plan{background:var(--plan);color:#fff}
+
+.fb{display:block;margin-top:8px;font-size:13px;font-weight:600;color:var(--mut);min-height:32px}
+.dlg textarea{margin-bottom:4px}

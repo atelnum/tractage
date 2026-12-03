@@ -287,6 +287,24 @@ q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = sg.query
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel) closeSheet(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
 
+/* ---------- Suggestion / bug (par e-mail) ---------- */
+let fbType = 'Suggestion';
+const contact = () => (CFG.CONTACT || []).join('@');
+$('#fbOpen').addEventListener('click', () => { $('#fbDlg').hidden = false; setTimeout(() => $('#fbTxt').focus(), 50); });
+$('#fbCancel').addEventListener('click', () => { $('#fbDlg').hidden = true; });
+$('#fbType').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  fbType = b.dataset.t; document.querySelectorAll('#fbType .chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+$('#fbForm').addEventListener('submit', e => {
+  e.preventDefault(); const txt = $('#fbTxt').value.trim(); if (!txt) return;
+  let body = txt + '\n\n— ' + (me.pseudo || 'Militant·e');
+  if (fbType === 'Bug') body += '\nAppareil : ' + navigator.userAgent + '\nÉcran : ' + innerWidth + '×' + innerHeight;
+  location.href = 'mailto:' + contact() + '?subject=' + encodeURIComponent('[Tractage Romilly] ' + fbType) + '&body=' + encodeURIComponent(body);
+  $('#fbDlg').hidden = true; $('#fbTxt').value = '';
+  toast('Merci ! Envoyez l\'e-mail qui vient de s\'ouvrir');
+});
+
 /* ---------- Démarrage ---------- */
 (async () => {
   if (!me.pseudo) askPseudo();

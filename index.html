@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -26,6 +26,7 @@
         <div class="prog" id="prog">Chargement des rues…</div>
         <div class="bar"><i id="pbar" style="width:0"></i></div>
         <div class="keys"><span class="k" style="--c:var(--ok)">tractée</span><span class="k" style="--c:var(--part)">en partie</span><span class="k" style="--c:var(--plan)">prévue</span><span class="k" style="--c:var(--todo)">à faire</span></div>
+        <button class="linkb fb" id="fbOpen">Une idée ? Un bug ?</button>
       </div>
       <button class="loc" id="loc" aria-label="Me localiser" title="Me localiser">◎</button>
       <div class="note" id="note"></div>
@@ -47,9 +48,19 @@
     <button class="btn" style="width:100%">C'est parti</button>
   </form>
 </div>
+<div class="dlg" id="fbDlg" hidden>
+  <form id="fbForm">
+    <h2>Une idée ? Un bug ?</h2>
+    <div class="chips" id="fbType" role="group" aria-label="Type de message"><button type="button" class="chip" data-t="Suggestion" aria-pressed="true">Suggestion</button><button type="button" class="chip" data-t="Bug" aria-pressed="false">Bug</button></div>
+    <label for="fbTxt">Votre message</label>
+    <textarea id="fbTxt" maxlength="2000" required placeholder="Ce qui serait utile, ou ce qui ne marche pas (sur quel téléphone, à quel moment…)"></textarea>
+    <p class="hint">Votre application d'e-mail va s'ouvrir avec le message prêt : il ne restera qu'à l'envoyer.</p>
+    <div class="row"><button type="button" class="btn ghost" id="fbCancel">Annuler</button><button class="btn">Écrire l'e-mail</button></div>
+  </form>
+</div>
 <div id="toast" role="status"></div>
-<script src="config.js?v=6"></script>
+<script src="config.js?v=7"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>
