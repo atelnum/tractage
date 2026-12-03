@@ -40,7 +40,10 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 map.attributionControl.setPrefix(false);
 const rend = L.canvas({ tolerance: 14 });
 const lines = new Map();
-const COL = { ok: '#12805c', part: '#e0a01a' };
+const COL = { ok: '#12805c', part: '#e0a01a', prevue: '#7b3fe4' };
+const etat = p => p.etat || (p.partiel ? 'part' : 'ok');
+const RANG = { prevue: 1, part: 2, ok: 3 };
+const LIB = { ok: 'tractée', part: 'en partie', prevue: 'prévue' };
 const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;width:0;height:0;color:var(--todo)'; document.body.appendChild(probe);
 const todoCol = () => getComputedStyle(probe).color || '#5f6670';
 let meMarker = null;
@@ -136,23 +139,25 @@ const fail = e => { console.error(e); toast(e && e.code === 'permission-denied' 
 function index() {
   const lim = S.period ? Date.now() - S.period * 864e5 : 0, ix = new Map();
   for (const p of S.passages) {
-    const o = ix.get(p.rue) || { st: null, last: null };
+    const o = ix.get(p.rue) || { st: null, last: null, plan: null };
+    const k = etat(p);
+    if (p.t >= lim && (!o.st || RANG[k] > RANG[o.st])) o.st = k;
+    if (k === 'prevue') { if (!o.plan || p.t > o.plan.t) o.plan = p; ix.set(p.rue, o); continue; }
     if (!o.last || p.t > o.last.t) o.last = p;
-    if (p.t >= lim) { if (!p.partiel) o.st = 'ok'; else if (o.st !== 'ok') o.st = 'part'; }
     ix.set(p.rue, o);
   }
   return ix;
 }
 function render() {
   const ix = index(), todo = todoCol();
-  let ok = 0, part = 0;
+  let ok = 0, part = 0, plan = 0;
   for (const [id, pl] of lines) {
     const st = ix.get(id)?.st;
-    if (st === 'ok') ok++; else if (st === 'part') part++;
+    if (st === 'ok') ok++; else if (st === 'part') part++; else if (st === 'prevue') plan++;
     pl.setStyle({ color: st ? COL[st] : todo, weight: id === S.sel ? 10 : (st ? 6 : 4), opacity: st || id === S.sel ? 1 : .75 });
   }
   const tot = S.rues.size, pc = tot ? Math.round(ok / tot * 100) : 0;
-  if (tot) $('#prog').innerHTML = `${pc} % <small>${ok} rue${ok > 1 ? 's' : ''} tractée${ok > 1 ? 's' : ''}, ${part} en partie, sur ${tot}</small>`;
+  if (tot) $('#prog').innerHTML = `${pc} % <small>${ok} rue${ok > 1 ? 's' : ''} tractée${ok > 1 ? 's' : ''}, ${part} en partie, ${plan} prévue${plan > 1 ? 's' : ''}, sur ${tot}</small>`;
   $('#pbar').style.width = pc + '%';
   renderBilan(ix); if (S.sel) renderSheet(ix);
 }
@@ -165,12 +170,13 @@ function renderSheet(ix) {
   const keep = !sh.hidden && sh.dataset.id === id ? { s: sh.scrollTop } : null;
   sh.dataset.id = id;
   const o = ix.get(id), hist = S.passages.filter(p => p.rue === id).sort((a, b) => b.t - a.t);
-  const st = o?.st === 'ok' ? 'Tractée' : o?.st === 'part' ? 'Tractée en partie' : 'À faire';
+  const st = o?.st === 'ok' ? 'Tractée' : o?.st === 'part' ? 'Tractée en partie' : o?.st === 'prevue' ? `Prévue par ${esc(who(o.plan))}` : 'À faire';
   const last = o?.last ? `Dernier passage le <b>${esc(fmtD(o.last.date))}</b> par ${esc(who(o.last))}` : 'Personne n\'est encore passé';
   sh.innerHTML = `<div class="grip"></div><div class="sh-head"><h2>${esc(r.n)}</h2><button class="x" id="cls" aria-label="Fermer">×</button></div>
   <p class="st"><b>${st}</b>${S.period ? ` sur ${S.period} jours` : ''} · ${last}</p>
   <div class="row"><button class="btn ok" id="pOk">J'ai tracté toute la rue</button><button class="btn part" id="pPart">Une partie seulement</button></div>
-  <h3>Passages</h3>${hist.length ? `<ul class="hist">${hist.slice(0, 15).map(p => `<li><span><span class="dot" style="--c:${p.partiel ? 'var(--part)' : 'var(--ok)'}"></span>${esc(fmtD(p.date))} · ${esc(who(p))}${p.partiel ? ' (partie)' : ''}</span>${p.uid === me.uid ? `<button class="btn sm ghost" data-del="${esc(p.id)}">Annuler</button>` : ''}</li>`).join('')}</ul>` : '<p class="empty">Aucun passage enregistré.</p>'}`;
+  ${o?.st === 'ok' || o?.st === 'prevue' ? '' : `<button class="btn plan" id="pPlan" style="width:100%;margin-top:8px">Je compte la faire</button>`}
+  <h3>Historique</h3>${hist.length ? `<ul class="hist">${hist.slice(0, 15).map(p => `<li><span><span class="dot" style="--c:${COL[etat(p)]}"></span>${esc(fmtD(p.date))} · ${esc(who(p))} · ${LIB[etat(p)]}</span>${p.uid === me.uid ? `<button class="btn sm ghost" data-del="${esc(p.id)}">Annuler</button>` : ''}</li>`).join('')}</ul>` : '<p class="empty">Aucun passage enregistré.</p>'}`;
   if (keep) sh.scrollTop = keep.s;
   sh.hidden = false;
 }
@@ -183,7 +189,7 @@ function renderBilan(ix) {
   $('#bilan').innerHTML = `<h1>Bilan</h1>
   <div class="big">${tot ? Math.round(ok / tot * 100) : 0} %</div><p class="hint">des rues de ${esc(VILLE)} entièrement tractées</p>
   <div class="stats"><div><b>${ok}</b><span>rues faites</span></div><div><b>${Math.max(0, tot - ok)}</b><span>restantes</span></div><div><b>${ps.length}</b><span>passages</span></div></div>
-  <h3>Derniers passages</h3>${lastP.length ? `<ul class="hist">${lastP.map(p => `<li><span><span class="dot" style="--c:${p.partiel ? 'var(--part)' : 'var(--ok)'}"></span><button class="linkb" data-go="${esc(p.rue)}">${esc(p.nom)}</button></span><span>${esc(fmtD(p.date))} · ${esc(who(p))}</span></li>`).join('')}</ul>` : '<p class="empty">Rien encore.</p>'}
+  <h3>Derniers passages</h3>${lastP.length ? `<ul class="hist">${lastP.map(p => `<li><span><span class="dot" style="--c:${COL[etat(p)]}"></span><button class="linkb" data-go="${esc(p.rue)}">${esc(p.nom)}</button></span><span>${esc(fmtD(p.date))} · ${esc(who(p))} · ${LIB[etat(p)]}</span></li>`).join('')}</ul>` : '<p class="empty">Rien encore.</p>'}
   <div class="me"><span>Vous apparaissez comme <b>${esc(me.pseudo || '—')}</b></span><button class="btn sm ghost" id="chg">Changer</button></div>
   <p class="hint">${store?.shared ? 'Données partagées avec toute l\'équipe.' : 'Mode démo : les données restent sur ce téléphone.'}</p>`;
 }
@@ -195,11 +201,12 @@ function select(id, fly) {
   show('carte'); render();
 }
 function closeSheet() { S.sel = null; $('#sheet').hidden = true; render(); }
-async function addPassage(partiel) {
-  const r = S.rues.get(S.sel); if (!r) return;
-  try { await store.add('passages', { rue: S.sel, nom: r.n, date: today(), t: Date.now(), uid: me.uid, pseudo: me.pseudo, partiel: !!partiel }); }
+async function addPassage(k) {
+  const id = S.sel, r = S.rues.get(id); if (!r) return;
+  try { await store.add('passages', { rue: id, nom: r.n, date: today(), t: Date.now(), uid: me.uid, pseudo: me.pseudo, etat: k, partiel: k === 'part' }); }
   catch (e) { return fail(e); }
-  toast(partiel ? 'Passage partiel enregistré' : 'Rue marquée comme tractée');
+  closeSheet();
+  toast(k === 'part' ? 'Passage partiel enregistré' : k === 'prevue' ? 'Rue réservée pour vous' : 'Rue marquée comme tractée');
 }
 async function delPassage(pid) {
   try { await store.del('passages', pid); toast('Passage annulé'); } catch (e) { fail(e); }
@@ -236,8 +243,9 @@ document.addEventListener('click', e => {
   if (t.dataset.go) select(t.dataset.go, true);
   else if (t.dataset.del) delPassage(t.dataset.del);
   else if (t.id === 'cls') closeSheet();
-  else if (t.id === 'pOk') addPassage(false);
-  else if (t.id === 'pPart') addPassage(true);
+  else if (t.id === 'pOk') addPassage('ok');
+  else if (t.id === 'pPart') addPassage('part');
+  else if (t.id === 'pPlan') addPassage('prevue');
   else if (t.id === 'chg') askPseudo();
 });
 $('#pform').addEventListener('submit', e => {
