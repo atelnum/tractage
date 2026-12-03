@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div id="app">
@@ -26,7 +26,7 @@
         <div class="prog" id="prog">Chargement des rues…</div>
         <div class="bar"><i id="pbar" style="width:0"></i></div>
         <div class="keys"><span class="k" style="--c:var(--ok)">tractée</span><span class="k" style="--c:var(--part)">en partie</span><span class="k" style="--c:var(--plan)">prévue</span><span class="k" style="--c:var(--todo)">à faire</span></div>
-        <button class="linkb fb" id="fbOpen">Une idée ? Un bug ?</button>
+        <div class="links"><button class="linkb fb" id="tutoOpen">Comment ça marche ?</button><button class="linkb fb" id="fbOpen">Une idée ? Un bug ?</button></div>
       </div>
       <button class="loc" id="loc" aria-label="Me localiser" title="Me localiser">◎</button>
       <div class="note" id="note"></div>
@@ -48,6 +48,46 @@
     <button class="btn" style="width:100%">C'est parti</button>
   </form>
 </div>
+<div class="dlg" id="tuto" hidden>
+  <div class="tbox" role="dialog" aria-labelledby="tutoT">
+    <div class="tsteps" id="tsteps">
+      <section class="tstep">
+        <div class="tpic"><svg viewBox="0 0 120 24" width="120" height="24" aria-hidden="true"><path d="M4 16 L40 8 L80 14 L116 6" fill="none" stroke="#5f6670" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 120 24" width="120" height="24" aria-hidden="true"><path d="M4 16 L40 8 L80 14 L116 6" fill="none" stroke="#12805c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 120 24" width="120" height="24" aria-hidden="true"><path d="M4 16 L40 8 L80 14 L116 6" fill="none" stroke="#7b3fe4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h2 id="tutoT">Bienvenue !</h2>
+        <p>Cette appli montre <b>quelles rues de Romilly ont déjà reçu le tract</b>, pour que l'équipe couvre toute la ville sans passer deux fois au même endroit.</p>
+        <p class="hint">Pas de compte à créer : un prénom ou un pseudo suffit.</p>
+      </section>
+      <section class="tstep">
+        <div class="tpic tnum">1</div>
+        <h2>Trouver une rue</h2>
+        <p><b>Touchez le trait de la rue</b> sur la carte, ou <b>tapez son nom</b> dans la barre « Chercher une rue… ».</p>
+        <p>Le bouton <b>◎</b> centre la carte sur l'endroit où vous êtes.</p>
+        <p class="hint">Les noms écrits sur le fond de carte ne sont pas cliquables : visez le trait de couleur.</p>
+      </section>
+      <section class="tstep">
+        <div class="tpic"><svg viewBox="0 0 120 24" width="120" height="24" aria-hidden="true"><path d="M4 16 L40 8 L80 14 L116 6" fill="none" stroke="#7b3fe4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h2>Avant de partir</h2>
+        <p>Dans la fiche de la rue, touchez <b>« Je compte la faire »</b>. La rue devient <b style="color:#7b3fe4">violette</b> : les autres savent qu'elle est prise.</p>
+      </section>
+      <section class="tstep">
+        <div class="tpic"><svg viewBox="0 0 120 24" width="120" height="24" aria-hidden="true"><path d="M4 16 L40 8 L80 14 L116 6" fill="none" stroke="#12805c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 120 24" width="120" height="24" aria-hidden="true"><path d="M4 16 L40 8 L80 14 L116 6" fill="none" stroke="#e0a01a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h2>Après le tractage</h2>
+        <p>Touchez <b>« J'ai tracté toute la rue »</b> : elle passe en <b style="color:#12805c">vert</b>.</p>
+        <p>Pas fini ? <b>« Une partie seulement »</b> la met en <b style="color:#b07c00">jaune</b> ; quelqu'un pourra ensuite toucher <b>« J'ai terminé la rue »</b>.</p>
+        <p class="hint">Une erreur ? Rouvrez la rue et touchez « Annuler » dans l'historique.</p>
+      </section>
+      <section class="tstep">
+        <div class="tpic tnum">%</div>
+        <h2>Suivre l'avancée</h2>
+        <p>L'encart en haut de la carte et l'onglet <b>Bilan</b> montrent le pourcentage de la ville déjà tractée et les derniers passages.</p>
+        <p>Une idée, un souci ? Le lien <b>« Une idée ? Un bug ? »</b> envoie un message à l'organisateur.</p>
+        <p class="hint">Astuce : ajoutez l'appli à l'écran d'accueil (Safari : bouton Partager → « Sur l'écran d'accueil »).</p>
+      </section>
+    </div>
+    <div class="tdots" id="tdots"></div>
+    <div class="row"><button type="button" class="btn ghost" id="tPrev">Passer</button><button type="button" class="btn" id="tNext">Suivant</button></div>
+  </div>
+</div>
 <div class="dlg" id="fbDlg" hidden>
   <form id="fbForm">
     <h2>Une idée ? Un bug ?</h2>
@@ -59,8 +99,8 @@
   </form>
 </div>
 <div id="toast" role="status"></div>
-<script src="config.js?v=7"></script>
+<script src="config.js?v=8"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

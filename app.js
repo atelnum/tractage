@@ -198,6 +198,7 @@ function renderBilan(ix) {
   <div class="stats"><div><b>${ok}</b><span>rues faites</span></div><div><b>${Math.max(0, tot - ok)}</b><span>restantes</span></div><div><b>${ps.length}</b><span>passages</span></div></div>
   <h3>Derniers passages</h3>${lastP.length ? `<ul class="hist">${lastP.map(p => `<li><span><span class="dot" style="--c:${COL[etat(p)]}"></span><button class="linkb" data-go="${esc(p.rue)}">${esc(p.nom)}</button></span><span>${esc(fmtD(p.date))} · ${esc(who(p))} · ${LIB[etat(p)]}</span></li>`).join('')}</ul>` : '<p class="empty">Rien encore.</p>'}
   <div class="me"><span>Vous apparaissez comme <b>${esc(me.pseudo || '—')}</b></span><button class="btn sm ghost" id="chg">Changer</button></div>
+  <button class="btn ghost" id="tutoB" style="width:100%">Revoir le mode d'emploi</button>
   <p class="hint">${store?.shared ? 'Données partagées avec toute l\'équipe.' : 'Mode démo : les données restent sur ce téléphone.'}</p>`;
 }
 
@@ -263,6 +264,7 @@ document.addEventListener('click', e => {
   else if (t.id === 'pPart') addPassage('part');
   else if (t.id === 'pPlan') addPassage('prevue');
   else if (t.id === 'chg') askPseudo();
+  else if (t.id === 'tutoB') tutoOpen();
 });
 $('#pform').addEventListener('submit', e => {
   e.preventDefault(); const v = $('#pseudo').value.trim(); if (!v) return;
@@ -287,6 +289,28 @@ q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = sg.query
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sel) closeSheet(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
 
+/* ---------- Tutoriel ---------- */
+const tsteps = $('#tsteps'), tN = tsteps.children.length;
+$('#tdots').innerHTML = '<i></i>'.repeat(tN);
+const tIdx = () => Math.round(tsteps.scrollLeft / (tsteps.clientWidth + 20));
+function tUpdate() {
+  const i = tIdx();
+  [...$('#tdots').children].forEach((d, k) => d.classList.toggle('on', k === i));
+  $('#tPrev').textContent = i ? 'Précédent' : 'Passer';
+  $('#tNext').textContent = i === tN - 1 ? 'C\'est parti' : 'Suivant';
+}
+const tGo = i => { tsteps.scrollTo({ left: i * (tsteps.clientWidth + 20), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+function tutoOpen() { $('#tuto').hidden = false; tsteps.scrollLeft = 0; tUpdate(); }
+function tutoClose() { $('#tuto').hidden = true; ls.set('tr-tuto', 1); if (!me.pseudo) askPseudo(); }
+tsteps.addEventListener('scroll', () => { clearTimeout(tsteps.h); tsteps.h = setTimeout(tUpdate, 60); });
+$('#tNext').addEventListener('click', () => { const i = tIdx(); if (i >= tN - 1) tutoClose(); else tGo(i + 1); });
+$('#tPrev').addEventListener('click', () => { const i = tIdx(); if (!i) tutoClose(); else tGo(i - 1); });
+$('#tutoOpen').addEventListener('click', tutoOpen);
+document.addEventListener('keydown', e => {
+  if ($('#tuto').hidden) return;
+  if (e.key === 'ArrowRight') $('#tNext').click(); else if (e.key === 'ArrowLeft' && tIdx()) tGo(tIdx() - 1); else if (e.key === 'Escape') tutoClose();
+});
+
 /* ---------- Suggestion / bug (par e-mail) ---------- */
 let fbType = 'Suggestion';
 const contact = () => (CFG.CONTACT || []).join('@');
@@ -307,7 +331,7 @@ $('#fbForm').addEventListener('submit', e => {
 
 /* ---------- Démarrage ---------- */
 (async () => {
-  if (!me.pseudo) askPseudo();
+  if (!ls.get('tr-tuto', 0)) tutoOpen(); else if (!me.pseudo) askPseudo();
   if (CFG.firebase && CFG.firebase.apiKey) {
     try { store = await firebaseStore(); }
     catch (e) { console.error(e); store = localStore(); note('Connexion à la base impossible : mode démo, rien n\'est partagé.'); }
