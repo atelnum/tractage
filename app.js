@@ -19,7 +19,7 @@ const ls = {
 const TYPES = ['Question', 'Problème dans la rue', 'Demande à recontacter', 'Soutien / envie d\'aider', 'Désaccord', 'Autre'];
 const VILLE = CFG.VILLE || 'Romilly-sur-Seine';
 const QUERY = `[out:json][timeout:60];
-area["name"="${VILLE}"]["admin_level"="8"]->.a;
+area["ref:INSEE"="10323"]["boundary"="administrative"]->.a;
 way(area.a)["highway"~"^(trunk|primary|secondary|tertiary|residential|unclassified|living_street|pedestrian)$"]["name"];
 out geom;`;
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
@@ -57,21 +57,32 @@ function parseOverpass(j) {
   }
   return out;
 }
+async function fetchT(url, opt = {}, ms = 25000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { ...opt, signal: c.signal }); } finally { clearTimeout(t); }
+}
 async function loadRues() {
+  // 1. Plan intégré à l'appli (rues.json, mis à jour chaque mois par GitHub)
+  try {
+    const r = await fetchT('rues.json?v=' + new Date().toISOString().slice(0, 10), {}, 20000);
+    if (r.ok) {
+      const j = await r.json();
+      if (j.rues && j.rues.length) { S.rues = new Map(j.rues); ls.set('tr-rues', { v: VILLE, t: Date.now(), rues: j.rues }); drawRues(); return; }
+    }
+  } catch (e) { /* on essaie la suite */ }
+  // 2. Copie gardée sur le téléphone
   const cache = ls.get('tr-rues', null);
-  if (cache && cache.v === VILLE && Date.now() - cache.t < 30 * 864e5) {
-    S.rues = new Map(cache.rues); drawRues(); return;
-  }
+  if (cache && cache.v === VILLE) { S.rues = new Map(cache.rues); drawRues(); return; }
+  // 3. Serveurs OpenStreetMap en direct
   for (const url of OVERPASS) {
     try {
-      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(QUERY), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      const r = await fetchT(url, { method: 'POST', body: 'data=' + encodeURIComponent(QUERY), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 40000);
       if (!r.ok) continue;
       const rues = parseOverpass(await r.json());
       if (!rues.size) continue;
       S.rues = rues; ls.set('tr-rues', { v: VILLE, t: Date.now(), rues: [...rues] }); drawRues(); return;
     } catch (e) { /* serveur suivant */ }
   }
-  if (cache) { S.rues = new Map(cache.rues); drawRues(); note('Plan des rues un peu ancien : le serveur de cartes ne répond pas.'); return; }
   $('#prog').innerHTML = 'Plan indisponible<small>Vérifiez la connexion puis rechargez la page</small>';
 }
 function drawRues() {

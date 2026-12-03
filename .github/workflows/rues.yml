@@ -1,0 +1,21 @@
+name: Plan des rues
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/rues.yml', '.github/scripts/rues.py']
+  schedule:
+    - cron: '17 3 1 * *'   # le 1er de chaque mois
+permissions:
+  contents: write
+jobs:
+  rues:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/rues.py
+      - name: Enregistrer rues.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add rues.json
+          git diff --cached --quiet || (git commit -m "Mise à jour du plan des rues" && git push)
