@@ -106,6 +106,7 @@ function localStore() {
   return {
     shared: false,
     sub(c, f) { (subs[c] ||= []).push(f); f(ls.get(key(c), [])); },
+    async set(c, id, rec) { const a = ls.get(key(c), []); if (a.some(x => x.id === id)) throw { code: 'already-exists' }; a.push({ id, ...rec }); ls.set(key(c), a); emit(c); },
     async add(c, rec) { const a = ls.get(key(c), []); a.push({ id: 'l' + Date.now() + Math.random().toString(36).slice(2, 6), ...rec }); ls.set(key(c), a); emit(c); },
     async del(c, id) { ls.set(key(c), ls.get(key(c), []).filter(x => x.id !== id)); emit(c); },
     async upd(c, id, o) { ls.set(key(c), ls.get(key(c), []).map(x => x.id === id ? { ...x, ...o } : x)); emit(c); }
@@ -129,6 +130,8 @@ async function firebaseStore() {
         e => { clearTimeout(timer); note('Synchronisation interrompue (' + e.code + ').'); });
     },
     add: (c, rec) => fs.addDoc(col(c), rec),
+    // Identifiant fixe par rue et par état : Firebase refuse un second enregistrement identique
+    set: (c, id, rec) => fs.setDoc(fs.doc(col(c), id), rec),
     del: (c, id) => fs.deleteDoc(fs.doc(col(c), id)),
     upd: (c, id, o) => fs.updateDoc(fs.doc(col(c), id), o)
   };
@@ -170,12 +173,16 @@ function renderSheet(ix) {
   const keep = !sh.hidden && sh.dataset.id === id ? { s: sh.scrollTop } : null;
   sh.dataset.id = id;
   const o = ix.get(id), hist = S.passages.filter(p => p.rue === id).sort((a, b) => b.t - a.t);
+  const has = {}; for (const p of hist) has[etat(p)] = true;
   const st = o?.st === 'ok' ? 'Tractée' : o?.st === 'part' ? 'Tractée en partie' : o?.st === 'prevue' ? `Prévue par ${esc(who(o.plan))}` : 'À faire';
   const last = o?.last ? `Dernier passage le <b>${esc(fmtD(o.last.date))}</b> par ${esc(who(o.last))}` : 'Personne n\'est encore passé';
   sh.innerHTML = `<div class="grip"></div><div class="sh-head"><h2>${esc(r.n)}</h2><button class="x" id="cls" aria-label="Fermer">×</button></div>
   <p class="st"><b>${st}</b>${S.period ? ` sur ${S.period} jours` : ''} · ${last}</p>
-  <div class="row"><button class="btn ok" id="pOk">J'ai tracté toute la rue</button><button class="btn part" id="pPart">Une partie seulement</button></div>
-  ${o?.st === 'ok' || o?.st === 'prevue' ? '' : `<button class="btn plan" id="pPlan" style="width:100%;margin-top:8px">Je compte la faire</button>`}
+  ${has.ok ? '<p class="hint">Cette rue est déjà tractée : rien à faire de plus.</p>' : `
+  <div class="row">${has.part
+    ? `<button class="btn ok" id="pOk" style="grid-column:1/-1">J'ai terminé la rue</button>`
+    : `<button class="btn ok" id="pOk">J'ai tracté toute la rue</button><button class="btn part" id="pPart">Une partie seulement</button>`}</div>
+  ${has.part || has.prevue ? '' : `<button class="btn plan" id="pPlan" style="width:100%;margin-top:8px">Je compte la faire</button>`}`}
   <h3>Historique</h3>${hist.length ? `<ul class="hist">${hist.slice(0, 15).map(p => `<li><span><span class="dot" style="--c:${COL[etat(p)]}"></span>${esc(fmtD(p.date))} · ${esc(who(p))} · ${LIB[etat(p)]}</span>${p.uid === me.uid ? `<button class="btn sm ghost" data-del="${esc(p.id)}">Annuler</button>` : ''}</li>`).join('')}</ul>` : '<p class="empty">Aucun passage enregistré.</p>'}`;
   if (keep) sh.scrollTop = keep.s;
   sh.hidden = false;
@@ -201,11 +208,20 @@ function select(id, fly) {
   show('carte'); render();
 }
 function closeSheet() { S.sel = null; $('#sheet').hidden = true; render(); }
+let busy = false;
 async function addPassage(k) {
-  const id = S.sel, r = S.rues.get(id); if (!r) return;
-  try { await store.add('passages', { rue: id, nom: r.n, date: today(), t: Date.now(), uid: me.uid, pseudo: me.pseudo, etat: k, partiel: k === 'part' }); }
-  catch (e) { return fail(e); }
-  closeSheet();
+  const id = S.sel, r = S.rues.get(id); if (!r || busy) return;
+  // Contrôle sur l'état le plus récent : une rue tractée ne peut plus être marquée
+  const kinds = new Set(S.passages.filter(p => p.rue === id).map(etat));
+  if (kinds.has('ok') || kinds.has(k)) { closeSheet(); return toast('Déjà fait par quelqu\'un de l\'équipe'); }
+  busy = true; document.querySelectorAll('#sheet .btn').forEach(b => b.disabled = true);
+  try { await store.set('passages', id + '--' + k, { rue: id, nom: r.n, date: today(), t: Date.now(), uid: me.uid, pseudo: me.pseudo, etat: k, partiel: k === 'part' }); }
+  catch (e) {
+    busy = false;
+    if (e && (e.code === 'permission-denied' || e.code === 'already-exists')) { closeSheet(); return toast('Déjà fait par quelqu\'un de l\'équipe'); }
+    render(); return fail(e);
+  }
+  busy = false; closeSheet();
   toast(k === 'part' ? 'Passage partiel enregistré' : k === 'prevue' ? 'Rue réservée pour vous' : 'Rue marquée comme tractée');
 }
 async function delPassage(pid) {
