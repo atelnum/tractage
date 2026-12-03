@@ -88,8 +88,7 @@ async function loadRues() {
 function drawRues() {
   for (const [id, r] of S.rues) {
     if (lines.has(id)) continue;
-    const pl = L.polyline(r.g, { renderer: rend, weight: 4, lineCap: 'round' }).addTo(map);
-    pl.on('click', e => { L.DomEvent.stop(e); select(id, false); });
+    const pl = L.polyline(r.g, { renderer: rend, weight: 4, lineCap: 'round', interactive: false }).addTo(map);
     lines.set(id, pl);
   }
   if (lines.size) map.fitBounds(L.featureGroup([...lines.values()]).getBounds(), { padding: [10, 10] });
@@ -256,7 +255,23 @@ function askPseudo() { $('#pseudo').value = me.pseudo || ''; $('#dlg').hidden = 
 /* ---------- Événements ---------- */
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
 $('#ifilt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.filt = b.dataset.f; render(); } });
-map.on('click', () => { if (S.sel) closeSheet(); });
+// Toucher la carte : on prend la rue la plus proche du doigt (tolérance large pour le tactile)
+function nearest(latlng, maxPx) {
+  const p = map.latLngToContainerPoint(latlng); let best = null, bd = maxPx;
+  for (const [id, r] of S.rues) for (const line of r.g) {
+    let prev = null;
+    for (const ll of line) {
+      const q = map.latLngToContainerPoint(ll);
+      if (prev) { const d = L.LineUtil.pointToSegmentDistance(p, prev, q); if (d < bd) { bd = d; best = id; } }
+      prev = q;
+    }
+  }
+  return best;
+}
+map.on('click', e => {
+  const id = nearest(e.latlng, 28);
+  if (id) select(id, false); else if (S.sel) closeSheet();
+});
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-go]'); if (!t) return;
   if (t.dataset.go) select(t.dataset.go, true);
