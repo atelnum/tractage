@@ -24,7 +24,7 @@ way(area.a)["highway"~"^(trunk|primary|secondary|tertiary|residential|unclassifi
 out geom;`;
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
-const S = { rues: new Map(), passages: [], infos: [], period: 30, filt: 'ouvertes', sel: null };
+const S = { rues: new Map(), passages: [], infos: [], period: 0, filt: 'ouvertes', sel: null };
 let me = { uid: ls.get('tr-uid', ''), pseudo: ls.get('tr-pseudo', '') };
 if (!me.uid) { me.uid = 'u' + Math.random().toString(36).slice(2, 12); ls.set('tr-uid', me.uid); }
 
@@ -157,7 +157,6 @@ function render() {
   const tot = S.rues.size, pc = tot ? Math.round(ok / tot * 100) : 0;
   if (tot) $('#prog').innerHTML = `${pc} % <small>${ok} rue${ok > 1 ? 's' : ''} tractée${ok > 1 ? 's' : ''}, ${part} en partie, sur ${tot}</small>`;
   $('#pbar').style.width = pc + '%';
-  document.querySelectorAll('#per .chip').forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === S.period));
   document.querySelectorAll('#ifilt .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === S.filt));
   infoLayer.clearLayers();
   const open = S.infos.filter(i => !i.traitee);
@@ -208,14 +207,14 @@ function renderBilan(ix) {
   for (const p of ps) { const k = who(p); by[k] = (by[k] || 0) + 1; }
   const rank = Object.entries(by).sort((a, b) => b[1] - a[1]);
   const lastP = [...S.passages].sort((a, b) => b.t - a.t).slice(0, 10);
-  const per = S.period ? `sur les ${S.period} derniers jours` : 'depuis le début';
-  $('#bilan').innerHTML = `<h1>Bilan ${per}</h1>
+  
+  $('#bilan').innerHTML = `<h1>Bilan</h1>
   <div class="big">${tot ? Math.round(ok / tot * 100) : 0} %</div><p class="hint">des rues de ${esc(VILLE)} entièrement tractées</p>
   <div class="stats"><div><b>${ok}</b><span>rues faites</span></div><div><b>${Math.max(0, tot - ok)}</b><span>restantes</span></div><div><b>${ps.length}</b><span>passages</span></div></div>
   <h3>Par militant·e</h3>${rank.length ? `<table><thead><tr><th>Qui</th><th class="n">Passages</th></tr></thead><tbody>${rank.map(([q, n]) => `<tr><td>${esc(q)}</td><td class="n">${n}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">Aucun passage sur la période.</p>'}
   <h3>Derniers passages</h3>${lastP.length ? `<ul class="hist">${lastP.map(p => `<li><span><span class="dot" style="--c:${p.partiel ? 'var(--part)' : 'var(--ok)'}"></span><button class="linkb" data-go="${esc(p.rue)}">${esc(p.nom)}</button></span><span>${esc(fmtD(p.date))} · ${esc(who(p))}</span></li>`).join('')}</ul>` : '<p class="empty">Rien encore.</p>'}
   <div class="me"><span>Vous apparaissez comme <b>${esc(me.pseudo || '—')}</b></span><button class="btn sm ghost" id="chg">Changer</button></div>
-  <p class="hint">${store?.shared ? 'Données partagées avec toute l\'équipe.' : 'Mode démo : les données restent sur ce téléphone.'} Changez la période depuis l'encart de la carte.</p>`;
+  <p class="hint">${store?.shared ? 'Données partagées avec toute l\'équipe.' : 'Mode démo : les données restent sur ce téléphone.'}</p>`;
 }
 
 /* ---------- Actions ---------- */
@@ -256,7 +255,6 @@ function askPseudo() { $('#pseudo').value = me.pseudo || ''; $('#dlg').hidden = 
 
 /* ---------- Événements ---------- */
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
-$('#per').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { S.period = +b.dataset.p; render(); } });
 $('#ifilt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.filt = b.dataset.f; render(); } });
 map.on('click', () => { if (S.sel) closeSheet(); });
 document.addEventListener('click', e => {
