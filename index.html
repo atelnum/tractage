@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15171a">
+<title>Tractage Romilly</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">Tractage<span>Romilly-sur-Seine</span></div>
+    <div class="search"><input id="q" type="search" placeholder="Chercher une rue…" autocomplete="off" aria-label="Chercher une rue"><ul id="sugg" hidden></ul></div>
+  </header>
+  <main>
+    <section id="v-carte" class="view on">
+      <div id="map" aria-label="Plan des rues"></div>
+      <div class="float legend">
+        <div class="prog" id="prog">Chargement des rues…</div>
+        <div class="bar"><i id="pbar" style="width:0"></i></div>
+        <div class="keys"><span class="k" style="--c:var(--ok)">tractée</span><span class="k" style="--c:var(--part)">en partie</span><span class="k" style="--c:var(--todo)">à faire</span><span><span class="dot" style="--c:var(--info)"></span>info</span></div>
+        <div class="chips" id="per" role="group" aria-label="Période">
+          <button class="chip" data-p="7">7 jours</button><button class="chip" data-p="30">30 jours</button><button class="chip" data-p="0">Depuis le début</button>
+        </div>
+      </div>
+      <button class="loc" id="loc" aria-label="Me localiser" title="Me localiser">◎</button>
+      <div class="note" id="note"></div>
+    </section>
+    <section id="v-infos" class="view"><div class="wrap">
+      <h1>Infos des habitants</h1>
+      <div class="chips" id="ifilt"><button class="chip" data-f="ouvertes">À traiter</button><button class="chip" data-f="traitees">Traitées</button><button class="chip" data-f="toutes">Toutes</button></div>
+      <div id="ilist"></div>
+    </div></section>
+    <section id="v-bilan" class="view"><div class="wrap" id="bilan"></div></section>
+  </main>
+  <nav class="tabs" aria-label="Sections">
+    <button data-v="carte" aria-current="true">Carte</button>
+    <button data-v="infos">Infos<span class="badge" id="nb" hidden></span></button>
+    <button data-v="bilan">Bilan</button>
+  </nav>
+</div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="false"></div>
+<div class="dlg" id="dlg" hidden>
+  <form id="pform">
+    <h2>Bienvenue dans l'équipe</h2>
+    <p class="hint">Votre prénom ou un pseudo apparaîtra à côté des rues que vous tractez. Pas besoin de compte.</p>
+    <label for="pseudo">Prénom ou pseudo</label>
+    <input id="pseudo" maxlength="30" required autocomplete="nickname">
+    <button class="btn" style="width:100%">C'est parti</button>
+  </form>
+</div>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

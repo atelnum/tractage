@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Données d'une équipe : passages et infos
+    match /equipes/{equipe}/{collection}/{id} {
+      allow read: if request.auth != null;
+      // On ne crée qu'en son propre nom
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid
+                    && collection in ['passages', 'infos'];
+      // On n'efface que ses propres passages
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      // Une info peut être marquée « traitée » par n'importe qui de l'équipe
+      allow update: if request.auth != null && collection == 'infos'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['traitee']);
+    }
+  }
+}
