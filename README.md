@@ -4,8 +4,7 @@ Prototype d'application web, pensée pour le smartphone, pour une équipe de mil
 
 - **marquer les rues tractées** (en entier ou en partie) sur le plan de la ville ;
 - **voir d'un coup d'œil** les rues déjà faites, sur 7 jours, 30 jours ou depuis le début ;
-- **signaler les infos données par les habitants** (question, problème dans la rue, demande à recontacter…) et les marquer comme traitées ;
-- **suivre le bilan** : pourcentage de rues faites, passages par militant·e.
+- **suivre le bilan** : pourcentage de rues faites et derniers passages.
 
 Le plan vient d'OpenStreetMap. Les rues de la ville sont chargées automatiquement (API Overpass) puis gardées en cache sur le téléphone.
 
@@ -32,11 +31,15 @@ Pour partager, la personne qui organise fait ceci une fois, avec un compte Googl
 
 Ces valeurs Firebase ne sont pas secrètes : elles sont faites pour être publiques. Ce sont les règles du point 4 qui protègent les données.
 
-## Données personnelles
+## Données et confidentialité
 
-L'appli rappelle de ne noter ni nom, ni numéro de porte, ni opinion politique d'une personne identifiable. Au regard du RGPD, les opinions politiques sont des données sensibles.
+L'appli n'enregistre que les rues tractées, la date et le pseudo choisi. Aucune information sur les habitants n'est recueillie.
 
-Limite du prototype : toute personne qui a le lien de l'appli peut lire les données de l'équipe. Pour un usage réel, prévoir un accès réservé, par exemple une connexion par lien envoyé par e-mail.
+Limite du prototype : toute personne qui a le lien de l'appli peut lire les données de l'équipe.
+
+## Remise à zéro
+
+Changer la valeur `EQUIPE` dans `config.js` : l'appli repart d'une carte vierge.
 
 ## Fichiers
 

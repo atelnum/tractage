@@ -16,7 +16,6 @@ const ls = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }
 };
 
-const TYPES = ['Question', 'Problème dans la rue', 'Demande à recontacter', 'Soutien / envie d\'aider', 'Désaccord', 'Autre'];
 const VILLE = CFG.VILLE || 'Romilly-sur-Seine';
 const QUERY = `[out:json][timeout:60];
 area["ref:INSEE"="10323"]["boundary"="administrative"]->.a;
@@ -41,7 +40,6 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 map.attributionControl.setPrefix(false);
 const rend = L.canvas({ tolerance: 14 });
 const lines = new Map();
-const infoLayer = L.layerGroup().addTo(map);
 const COL = { ok: '#12805c', part: '#e0a01a' };
 const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;width:0;height:0;color:var(--todo)'; document.body.appendChild(probe);
 const todoCol = () => getComputedStyle(probe).color || '#5f6670';
@@ -156,16 +154,7 @@ function render() {
   const tot = S.rues.size, pc = tot ? Math.round(ok / tot * 100) : 0;
   if (tot) $('#prog').innerHTML = `${pc} % <small>${ok} rue${ok > 1 ? 's' : ''} tractée${ok > 1 ? 's' : ''}, ${part} en partie, sur ${tot}</small>`;
   $('#pbar').style.width = pc + '%';
-  document.querySelectorAll('#ifilt .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === S.filt));
-  infoLayer.clearLayers();
-  const open = S.infos.filter(i => !i.traitee);
-  for (const i of open) {
-    const m = mid(i.rue);
-    if (m) L.circleMarker(m, { renderer: rend, radius: 8, color: '#fff', weight: 2, fillColor: '#7b3fe4', fillOpacity: 1 })
-      .on('click', e => { L.DomEvent.stop(e); select(i.rue, false); }).addTo(infoLayer);
-  }
-  const nb = $('#nb'); nb.hidden = !open.length; nb.textContent = open.length;
-  renderInfos(); renderBilan(ix); if (S.sel) renderSheet(ix);
+  renderBilan(ix); if (S.sel) renderSheet(ix);
 }
 
 function renderSheet(ix) {
@@ -173,44 +162,27 @@ function renderSheet(ix) {
   if (!r) { sh.hidden = true; return; }
   const ae = document.activeElement;
   if (!sh.hidden && sh.dataset.id === id && sh.contains(ae) && /TEXTAREA|SELECT/.test(ae.tagName)) return;
-  const keep = !sh.hidden && sh.dataset.id === id ? { t: sh.querySelector('#itxt')?.value, y: sh.querySelector('#ityp')?.value, s: sh.scrollTop } : null;
+  const keep = !sh.hidden && sh.dataset.id === id ? { s: sh.scrollTop } : null;
   sh.dataset.id = id;
-  const o = ix.get(id), hist = S.passages.filter(p => p.rue === id).sort((a, b) => b.t - a.t), infos = S.infos.filter(i => i.rue === id).sort((a, b) => b.t - a.t);
+  const o = ix.get(id), hist = S.passages.filter(p => p.rue === id).sort((a, b) => b.t - a.t);
   const st = o?.st === 'ok' ? 'Tractée' : o?.st === 'part' ? 'Tractée en partie' : 'À faire';
   const last = o?.last ? `Dernier passage le <b>${esc(fmtD(o.last.date))}</b> par ${esc(who(o.last))}` : 'Personne n\'est encore passé';
   sh.innerHTML = `<div class="grip"></div><div class="sh-head"><h2>${esc(r.n)}</h2><button class="x" id="cls" aria-label="Fermer">×</button></div>
   <p class="st"><b>${st}</b>${S.period ? ` sur ${S.period} jours` : ''} · ${last}</p>
   <div class="row"><button class="btn ok" id="pOk">J'ai tracté toute la rue</button><button class="btn part" id="pPart">Une partie seulement</button></div>
-  <h3>Signaler une info d'un habitant</h3>
-  <label for="ityp">Type</label><select id="ityp">${TYPES.map(t => `<option>${esc(t)}</option>`).join('')}</select>
-  <label for="itxt">Ce qui a été dit</label><textarea id="itxt" maxlength="600" placeholder="Ex. : trottoir défoncé près de l'école, demande qu'on repasse avec le programme"></textarea>
-  <p class="hint">Pas de nom, de numéro de porte ni d'opinion politique d'une personne identifiable.</p>
-  <button class="btn" id="iSend" style="width:100%">Envoyer l'info</button>
-  ${infos.length ? `<h3>Infos sur cette rue</h3>` + infos.map(i => `<div class="info ${i.traitee ? 'done' : ''}"><span class="tag">${esc(i.type)}</span><div>${esc(i.texte)}</div><div class="meta"><span>${esc(who(i))}</span><span>${esc(fmtT(i.t))}</span>${i.traitee ? '<span>traitée</span>' : ''}</div></div>`).join('') : ''}
   <h3>Passages</h3>${hist.length ? `<ul class="hist">${hist.slice(0, 15).map(p => `<li><span><span class="dot" style="--c:${p.partiel ? 'var(--part)' : 'var(--ok)'}"></span>${esc(fmtD(p.date))} · ${esc(who(p))}${p.partiel ? ' (partie)' : ''}</span>${p.uid === me.uid ? `<button class="btn sm ghost" data-del="${esc(p.id)}">Annuler</button>` : ''}</li>`).join('')}</ul>` : '<p class="empty">Aucun passage enregistré.</p>'}`;
-  if (keep) { if (keep.t) sh.querySelector('#itxt').value = keep.t; if (keep.y) sh.querySelector('#ityp').value = keep.y; sh.scrollTop = keep.s; }
+  if (keep) sh.scrollTop = keep.s;
   sh.hidden = false;
-}
-function renderInfos() {
-  const l = S.infos.filter(i => S.filt === 'toutes' || (S.filt === 'traitees') === !!i.traitee).sort((a, b) => b.t - a.t);
-  $('#ilist').innerHTML = l.length ? l.map(i => `<div class="info ${i.traitee ? 'done' : ''}"><span class="tag">${esc(i.type)}</span>
-   <div style="margin-top:6px">${esc(i.texte)}</div>
-   <div class="meta"><button class="linkb" data-go="${esc(i.rue)}">${esc(i.nom)}</button><span>${esc(who(i))}</span><span>${esc(fmtT(i.t))}</span></div>
-   <div class="acts"><button class="btn sm ${i.traitee ? 'ghost' : ''}" data-tog="${esc(i.id)}">${i.traitee ? 'Rouvrir' : 'Marquer traitée'}</button></div></div>`).join('')
-    : `<p class="empty">${S.filt === 'ouvertes' ? 'Rien à traiter pour l\'instant. Les infos signalées depuis la fiche d\'une rue arrivent ici.' : 'Aucune info.'}</p>`;
 }
 function renderBilan(ix) {
   const lim = S.period ? Date.now() - S.period * 864e5 : 0, ps = S.passages.filter(p => p.t >= lim);
   let ok = 0; for (const o of ix.values()) if (o.st === 'ok') ok++;
-  const tot = S.rues.size, by = {};
-  for (const p of ps) { const k = who(p); by[k] = (by[k] || 0) + 1; }
-  const rank = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  const tot = S.rues.size;
   const lastP = [...S.passages].sort((a, b) => b.t - a.t).slice(0, 10);
   
   $('#bilan').innerHTML = `<h1>Bilan</h1>
   <div class="big">${tot ? Math.round(ok / tot * 100) : 0} %</div><p class="hint">des rues de ${esc(VILLE)} entièrement tractées</p>
   <div class="stats"><div><b>${ok}</b><span>rues faites</span></div><div><b>${Math.max(0, tot - ok)}</b><span>restantes</span></div><div><b>${ps.length}</b><span>passages</span></div></div>
-  <h3>Par militant·e</h3>${rank.length ? `<table><thead><tr><th>Qui</th><th class="n">Passages</th></tr></thead><tbody>${rank.map(([q, n]) => `<tr><td>${esc(q)}</td><td class="n">${n}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">Aucun passage sur la période.</p>'}
   <h3>Derniers passages</h3>${lastP.length ? `<ul class="hist">${lastP.map(p => `<li><span><span class="dot" style="--c:${p.partiel ? 'var(--part)' : 'var(--ok)'}"></span><button class="linkb" data-go="${esc(p.rue)}">${esc(p.nom)}</button></span><span>${esc(fmtD(p.date))} · ${esc(who(p))}</span></li>`).join('')}</ul>` : '<p class="empty">Rien encore.</p>'}
   <div class="me"><span>Vous apparaissez comme <b>${esc(me.pseudo || '—')}</b></span><button class="btn sm ghost" id="chg">Changer</button></div>
   <p class="hint">${store?.shared ? 'Données partagées avec toute l\'équipe.' : 'Mode démo : les données restent sur ce téléphone.'}</p>`;
@@ -229,18 +201,6 @@ async function addPassage(partiel) {
   catch (e) { return fail(e); }
   toast(partiel ? 'Passage partiel enregistré' : 'Rue marquée comme tractée');
 }
-async function addInfo() {
-  const sh = $('#sheet'), ta = sh.querySelector('#itxt'), txt = ta.value.trim(), type = sh.querySelector('#ityp').value;
-  if (!txt) { ta.focus(); return toast('Écrivez l\'info d\'abord'); }
-  const r = S.rues.get(S.sel); ta.value = ''; ta.blur();
-  try { await store.add('infos', { rue: S.sel, nom: r.n, type, texte: txt.slice(0, 600), t: Date.now(), uid: me.uid, pseudo: me.pseudo, traitee: false }); }
-  catch (e) { ta.value = txt; return fail(e); }
-  toast('Info envoyée à l\'équipe');
-}
-async function toggleInfo(iid) {
-  const i = S.infos.find(x => x.id === iid); if (!i) return;
-  try { await store.upd('infos', iid, { traitee: !i.traitee }); } catch (e) { fail(e); }
-}
 async function delPassage(pid) {
   try { await store.del('passages', pid); toast('Passage annulé'); } catch (e) { fail(e); }
 }
@@ -254,7 +214,6 @@ function askPseudo() { $('#pseudo').value = me.pseudo || ''; $('#dlg').hidden = 
 
 /* ---------- Événements ---------- */
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
-$('#ifilt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { S.filt = b.dataset.f; render(); } });
 // Toucher la carte : on prend la rue la plus proche du doigt (tolérance large pour le tactile)
 function nearest(latlng, maxPx) {
   const p = map.latLngToContainerPoint(latlng); let best = null, bd = maxPx;
@@ -275,12 +234,10 @@ map.on('click', e => {
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-go]'); if (!t) return;
   if (t.dataset.go) select(t.dataset.go, true);
-  else if (t.dataset.tog) toggleInfo(t.dataset.tog);
   else if (t.dataset.del) delPassage(t.dataset.del);
   else if (t.id === 'cls') closeSheet();
   else if (t.id === 'pOk') addPassage(false);
   else if (t.id === 'pPart') addPassage(true);
-  else if (t.id === 'iSend') addInfo();
   else if (t.id === 'chg') askPseudo();
 });
 $('#pform').addEventListener('submit', e => {
@@ -314,7 +271,6 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
     catch (e) { console.error(e); store = localStore(); note('Connexion à la base impossible : mode démo, rien n\'est partagé.'); }
   } else { store = localStore(); note('Mode démo : les données restent sur ce téléphone.'); setTimeout(() => note(''), 6000); }
   store.sub('passages', d => { S.passages = d.filter(x => x.rue && typeof x.t === 'number'); render(); });
-  store.sub('infos', d => { S.infos = d.filter(x => x.rue && typeof x.t === 'number'); render(); });
   render();
   loadRues();
 })();

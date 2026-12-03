@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -25,21 +25,15 @@
       <div class="float legend">
         <div class="prog" id="prog">Chargement des rues…</div>
         <div class="bar"><i id="pbar" style="width:0"></i></div>
-        <div class="keys"><span class="k" style="--c:var(--ok)">tractée</span><span class="k" style="--c:var(--part)">en partie</span><span class="k" style="--c:var(--todo)">à faire</span><span><span class="dot" style="--c:var(--info)"></span>info</span></div>
+        <div class="keys"><span class="k" style="--c:var(--ok)">tractée</span><span class="k" style="--c:var(--part)">en partie</span><span class="k" style="--c:var(--todo)">à faire</span></div>
       </div>
       <button class="loc" id="loc" aria-label="Me localiser" title="Me localiser">◎</button>
       <div class="note" id="note"></div>
     </section>
-    <section id="v-infos" class="view"><div class="wrap">
-      <h1>Infos des habitants</h1>
-      <div class="chips" id="ifilt"><button class="chip" data-f="ouvertes">À traiter</button><button class="chip" data-f="traitees">Traitées</button><button class="chip" data-f="toutes">Toutes</button></div>
-      <div id="ilist"></div>
-    </div></section>
     <section id="v-bilan" class="view"><div class="wrap" id="bilan"></div></section>
   </main>
   <nav class="tabs" aria-label="Sections">
     <button data-v="carte" aria-current="true">Carte</button>
-    <button data-v="infos">Infos<span class="badge" id="nb" hidden></span></button>
     <button data-v="bilan">Bilan</button>
   </nav>
 </div>
@@ -54,8 +48,8 @@
   </form>
 </div>
 <div id="toast" role="status"></div>
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

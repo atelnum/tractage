@@ -46,7 +46,7 @@ pre{background:var(--line);padding:10px;border-radius:10px;font-size:12px;overfl
 .btn.ok{background:var(--ok);color:#fff}.btn.part{background:var(--part);color:#231800}.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}
 .btn.sm{min-height:38px;padding:0 12px;font-size:14px;border-radius:11px}
 .btn:disabled{opacity:.45}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--bg);z-index:1001}
+.tabs{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid var(--line);background:var(--bg);z-index:1001}
 .tabs button{border:0;background:none;min-height:58px;font-weight:600;font-size:14px;color:var(--mut);position:relative}
 .tabs button[aria-current=true]{color:var(--ink)}.tabs button[aria-current=true]::after{content:"";position:absolute;left:30%;right:30%;top:0;height:3px;background:var(--acc);border-radius:0 0 3px 3px}
 .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--info);color:#fff;font-size:12px;margin-left:4px}
